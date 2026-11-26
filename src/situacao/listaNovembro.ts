@@ -183,7 +183,7 @@ function folha(linhas: { cels: Cel[]; estilo?: number[] | number }[], larguras: 
 export async function baixarExcelNovembro(ctxs: ContratoContexto[], docs: ContratoDoc[]) {
   const { default: PizZip } = await import('pizzip');
   const todas = montarListaNovembro(ctxs, docs);
-  const com = todas.filter(l => l.temDesconto);
+  const com = todas; // todas pagam parcela em novembro (sem desconto = metade da mensalidade cheia)
   const sem = todas.filter(l => !l.temDesconto);
 
   // Aba 1 — Novembro
@@ -205,7 +205,7 @@ export async function baixarExcelNovembro(ctxs: ContratoContexto[], docs: Contra
 
   // Aba 2 — Sem desconto
   const L2: { cels: Cel[]; estilo?: number[] | number }[] = [
-    { cels: ['Sem desconto em janeiro · não pagam parcela em novembro'], estilo: 5 },
+    { cels: ['Sem desconto em janeiro · mensalidade cheia em 2 parcelas de 50% (já estão na aba Novembro)'], estilo: 5 },
     { cels: ['Nº', 'Turma 2027', 'Criança', 'Responsável financeiro', 'Telefone', 'Contrato'], estilo: 1 },
     ...sem.map((l, i) => ({ cels: [i + 1, l.turma, l.nome, l.responsavel, l.telefone, l.contrato] as Cel[] })),
   ];

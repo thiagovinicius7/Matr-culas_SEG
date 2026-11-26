@@ -3,8 +3,9 @@ import { Student, Guardian, Enrollment, ContraturnoSegment, RegularClass, Contra
 import { ANO_CARTA_INTENCAO, TAXA_MATERIAL_2027, calculateAgeAtCutoff, getRegularClassForAgeDynamic } from '../data';
 import { carregarColecao } from '../syncCache';
 import { getCollectionData, saveDocument, deleteDocument, proximoNumeroContrato } from '../firebase';
-import { montarSituacoes, mesmoConteudo, COLECAO_SITUACAO, percentualDescontoJaneiro, camposDescontoJaneiro, dividirJaneiro, PERCENTUAL_DESCONTO_JANEIRO } from '../situacao/situacao';
-import type { SituacaoDoc } from '../situacao/situacao';
+import { montarSituacoes, montarCriancas, mesmoConteudo, COLECAO_SITUACAO, percentualDescontoJaneiro, camposDescontoJaneiro, dividirJaneiro, PERCENTUAL_DESCONTO_JANEIRO } from '../situacao/situacao';
+import type { SituacaoDoc, CriancaSituacao } from '../situacao/situacao';
+import LembretePix from './LembretePix';
 import { imprimirListaNovembro, baixarExcelNovembro } from '../situacao/listaNovembro';
 import {
   TipoContrato, ORDEM_TIPOS, NOMES_DOCS, NOMES_PERFIL, PerfilContrato, ContratoContexto, CartaResolvida, NumerosContrato,
@@ -151,7 +152,7 @@ export default function ContratosTab({ students, guardians, enrollments, contrat
     try {
       const ctxs = students.map(aluno => ({ student: aluno, guardians, enrollments, classPrices, contraturnoPrices, contraturnos } as ContratoContexto));
       const r = await baixarExcelNovembro(ctxs, docsRef.current);
-      showToast('Planilha baixada', `${r.total} criança(s) com parcela em novembro${r.sem ? `, ${r.sem} sem desconto (aba separada)` : ''}.`, 'success', 6000);
+      showToast('Planilha baixada', `${r.total} criança(s) com parcela em novembro${r.sem ? ` (inclui ${r.sem} sem desconto)` : ''}.`, 'success', 6000);
     } catch (e: any) {
       showToast('Não foi possível gerar a planilha', String(e?.message || e), 'error', 8000);
     }
@@ -596,6 +597,7 @@ export default function ContratosTab({ students, guardians, enrollments, contrat
               onMuda={muda} onMudaVarios={(l, tipos, st) => marcarVarios(tipos.map(t => ({ l, t })), st)} onDesfazer={desfazer} onCampo={salvaCampo}
               mensagem={mensagemFicha(linhaAberta)} link={linkFicha(linhaAberta.aluno.id)} showToast={showToast}
               onDescontoJaneiro={onSaveEnrollment ? salvarDescontoJaneiro : undefined}
+              crianca={montarCriancas([linhaAberta.ctx], docs).get(linhaAberta.aluno.id)?.crianca}
             />
           </aside>
         </>
@@ -620,9 +622,10 @@ interface GavetaProps {
   onCampo: (l: Linha, t: TipoContrato, campo: 'link' | 'nota', valor: string) => void;
   mensagem: string; link: string; showToast: ShowToast;
   onDescontoJaneiro?: (l: Linha, percentual: number) => Promise<void>;
+  crianca?: CriancaSituacao; // mesmo resumo da página das famílias (para o lembrete do Pix)
 }
 
-function GavetaAluno({ l, guardians, docDe, ocupado, onFechar, onGerar, onBaixar, onMuda, onMudaVarios, onDesfazer, onCampo, mensagem, link, showToast, onDescontoJaneiro }: GavetaProps) {
+function GavetaAluno({ l, guardians, docDe, ocupado, onFechar, onGerar, onBaixar, onMuda, onMudaVarios, onDesfazer, onCampo, mensagem, link, showToast, onDescontoJaneiro, crianca }: GavetaProps) {
   const r = responsavelFinanceiro(guardians, l.aluno.id);
   const c = l.carta;
   const falta = (campo: string) => l.faltas.includes(campo);
@@ -710,6 +713,7 @@ function GavetaAluno({ l, guardians, docDe, ocupado, onFechar, onGerar, onBaixar
       </details>
 
       {onDescontoJaneiro && <DescontoJaneiroBox l={l} onSalvar={onDescontoJaneiro} />}
+      {crianca && <LembretePix c={crianca} responsavel={r?.nome} telefone={telefone} showToast={showToast} />}
 
       {gerados.length >= 2 && (
         <button onClick={() => onMudaVarios(l, gerados, 'enviado')} disabled={ocupado !== null}
@@ -838,7 +842,7 @@ function DescontoJaneiroBox({ l, onSalvar }: { l: Linha; onSalvar: (l: Linha, pe
           parcela de novembro <strong>R$ {formatarMoeda(v.novembro)}</strong> + janeiro <strong>R$ {formatarMoeda(v.janeiro)}</strong>.
         </p>
       ) : (
-        <p className="text-[11px] text-rose-700">Sem desconto: a página das famílias mostra "o pagamento será combinado com o financeiro" e a criança sai da lista de novembro.</p>
+        <p className="text-[11px] text-rose-700">Sem desconto: mensalidade cheia de R$ {formatarMoeda(v.mensalidade)}, em duas parcelas de 50% — novembro <strong>R$ {formatarMoeda(v.novembro)}</strong> e janeiro <strong>R$ {formatarMoeda(v.janeiro)}</strong>.</p>
       )}
       <p className="text-[10px] text-slate-400">Depois de mudar, clique em "Página das famílias" para atualizar o que a família vê.</p>
     </section>
