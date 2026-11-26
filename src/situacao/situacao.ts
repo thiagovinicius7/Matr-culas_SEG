@@ -70,7 +70,7 @@ export interface CriancaSituacao {
   turma: string;
   contratos: { nome: string; status: 'assinado' | 'enviado' | 'preparando' }[];
   andamento: AndamentoContrato;
-  /** Pagamento da 1ª parcela liberado (confirmou a Carta até a data limite). */
+  /** Pagamento da 1ª parcela liberado na página (todas as crianças; sem desconto = mensalidade cheia em 2 parcelas). */
   liberado: boolean;
   /** Percentual do desconto de janeiro desta criança (0 = sem desconto). */
   percentual?: number;
@@ -162,7 +162,8 @@ export function montarCriancas(ctxs: ContratoContexto[], docs: ContratoDoc[], an
     const statusDe = (t: TipoContrato): StatusContrato => porId.get(`${ctx.student.id}_${ano}_${t}`)?.status || 'nao_gerado';
     const a = andamento(tipos, statusDe);
     const percentual = percentualDescontoJaneiro(carta.base);
-    const liberado = percentual > 0;
+    // Todas as crianças veem os valores. Sem desconto (0%): mensalidade cheia, 50% em novembro e 50% em janeiro.
+    const liberado = true;
     const v = dividirJaneiro(carta, percentual);
     out.set(ctx.student.id, {
       entrada: { ctx, carta, tipos },
@@ -170,9 +171,9 @@ export function montarCriancas(ctxs: ContratoContexto[], docs: ContratoDoc[], an
         nome: ctx.student.nome,
         turma: carta.somenteContraturno ? 'Somente Contraturno' : carta.turma.nome,
         contratos: a.contratos, andamento: a.resumo, liberado, percentual,
-        mensalidade: liberado ? v.mensalidade : 0, desconto: liberado ? v.desconto : 0,
-        novembro: liberado ? v.novembro : 0, janeiro: liberado ? v.janeiro : 0,
-        partes: liberado ? v.partes : { regular: 0, contraturno: 0, lanche: 0 },
+        mensalidade: v.mensalidade, desconto: v.desconto,
+        novembro: v.novembro, janeiro: v.janeiro,
+        partes: v.partes,
       },
     });
   }
@@ -204,7 +205,7 @@ export async function montarSituacoes(
       if (add(g.cpf || '', alunoId, crianca)) achou = true;
     }
     if (!achou) semCpf.push(crianca.nome);
-    if (!crianca.liberado) semDesconto.push(crianca.nome);
+    if (!crianca.percentual) semDesconto.push(crianca.nome);
   }
   const lista: SituacaoDoc[] = [];
   for (const [cpf, mapa] of porCpf) {

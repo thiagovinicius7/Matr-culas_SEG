@@ -45,7 +45,7 @@ export function montarListaNovembro(ctxs: ContratoContexto[], docs: ContratoDoc[
       desconto: crianca.desconto,
       novembro: crianca.novembro,
       janeiro: crianca.janeiro,
-      temDesconto: crianca.liberado,
+      temDesconto: (crianca.percentual ?? 50) > 0,
       percentual: crianca.percentual ?? 50,
     });
   }
@@ -55,8 +55,9 @@ export function montarListaNovembro(ctxs: ContratoContexto[], docs: ContratoDoc[
 /** Abre uma janela com a lista pronta e chama a impressão. Devolve false se o navegador bloquear a janela. */
 export function imprimirListaNovembro(ctxs: ContratoContexto[], docs: ContratoDoc[]): boolean {
   const todas = montarListaNovembro(ctxs, docs);
-  const comDesconto = todas.filter(l => l.temDesconto);
-  const semDesconto = todas.filter(l => !l.temDesconto);
+  // Todas pagam parcela em novembro; sem desconto = metade da mensalidade cheia.
+  const comDesconto = todas;
+  const semDesconto: LinhaNov[] = [];
 
   // agrupa por turma, mantendo a ordem
   const grupos: { turma: string; itens: LinhaNov[] }[] = [];
@@ -70,7 +71,7 @@ export function imprimirListaNovembro(ctxs: ContratoContexto[], docs: ContratoDo
     const linhas = g.itens.map(l => `
       <tr>
         <td class="n">${++n}</td>
-        <td><b>${esc(l.nome)}</b>${l.percentual !== 50 ? `<div class="s">desconto de ${String(l.percentual).replace('.', ',')}%</div>` : ''}</td>
+        <td><b>${esc(l.nome)}</b>${l.percentual === 0 ? '<div class="s">sem desconto</div>' : l.percentual !== 50 ? `<div class="s">desconto de ${String(l.percentual).replace('.', ',')}%</div>` : ''}</td>
         <td>${esc(l.responsavel)}<div class="s">${esc(l.telefone)}</div></td>
         <td class="ct">${esc(l.contrato)}</td>
         <td class="v">${moeda(l.mensalidade)}</td>
@@ -129,7 +130,7 @@ export function imprimirListaNovembro(ctxs: ContratoContexto[], docs: ContratoDo
         <div class="sub">Sítio-Escola Geranium · emitida em ${hoje}</div></div>
       <div class="tot">${comDesconto.length} ${comDesconto.length === 1 ? 'criança' : 'crianças'} com parcela em novembro<br>Total previsto: <b>${moeda(totalNov)}</b></div>
     </div>
-    <p class="nota">Mensalidade de janeiro = ensino regular + contraturno + lanche. Desconto padrão de 50% (algumas crianças têm outro percentual, indicado ao lado do nome); o restante dividido ao meio: metade em novembro e metade em janeiro (centavo ímpar fica em janeiro). Pix: CNPJ ${PIX_CHAVE_FORMATADA} · Financeiro: ${ZAP_FINANCEIRO_FORMATADO}.</p>
+    <p class="nota">Mensalidade de janeiro = ensino regular + contraturno + lanche. Desconto padrão de 50% (crianças com outro percentual ou sem desconto estão indicadas ao lado do nome; sem desconto, vale a mensalidade cheia); o restante dividido ao meio: metade em novembro e metade em janeiro (centavo ímpar fica em janeiro). Pix: CNPJ ${PIX_CHAVE_FORMATADA} · Financeiro: ${ZAP_FINANCEIRO_FORMATADO}.</p>
     <table><thead><tr>
       <th class="n">Nº</th><th>Criança</th><th>Responsável financeiro</th><th class="ct">Contrato</th>
       <th class="v">Mensalidade jan.</th><th class="v">Restante jan.</th><th class="v">Novembro</th><th class="box">Pago</th><th class="dt">Data</th>
