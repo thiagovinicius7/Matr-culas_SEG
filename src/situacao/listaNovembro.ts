@@ -27,6 +27,8 @@ interface LinhaNov {
   novembro: number;
   janeiro: number;
   temDesconto: boolean;
+  pago: boolean;
+  pagoEm: string; // dd/mm/aaaa
   percentual: number;
 }
 
@@ -46,6 +48,8 @@ export function montarListaNovembro(ctxs: ContratoContexto[], docs: ContratoDoc[
       novembro: crianca.novembro,
       janeiro: crianca.janeiro,
       temDesconto: (crianca.percentual ?? 50) > 0,
+      pago: !!crianca.pagoNovembro,
+      pagoEm: crianca.pagoNovembroEm ? crianca.pagoNovembroEm.split('-').reverse().join('/') : '',
       percentual: crianca.percentual ?? 50,
     });
   }
@@ -77,8 +81,8 @@ export function imprimirListaNovembro(ctxs: ContratoContexto[], docs: ContratoDo
         <td class="v">${moeda(l.mensalidade)}</td>
         <td class="v">${moeda(l.janeiro)}</td>
         <td class="v nov">${moeda(l.novembro)}</td>
-        <td class="box"></td>
-        <td class="dt"></td>
+        <td class="box">${l.pago ? '✔' : ''}</td>
+        <td class="dt">${esc(l.pagoEm)}</td>
       </tr>`).join('');
     return `
       <tr class="grupo"><td colspan="9">${esc(g.turma)} · ${g.itens.length} ${g.itens.length === 1 ? 'criança' : 'crianças'}</td></tr>
@@ -87,6 +91,8 @@ export function imprimirListaNovembro(ctxs: ContratoContexto[], docs: ContratoDo
   }).join('');
 
   const totalNov = somar(comDesconto.map(l => l.novembro));
+  const totalPago = somar(comDesconto.filter(l => l.pago).map(l => l.novembro));
+  const qtdPago = comDesconto.filter(l => l.pago).length;
   const blocoSem = semDesconto.length ? `
     <h2>Sem desconto em janeiro · não pagam parcela em novembro (${semDesconto.length})</h2>
     <table><thead><tr><th class="n">Nº</th><th>Criança</th><th>Turma 2027</th><th>Responsável financeiro</th><th class="ct">Contrato</th></tr></thead><tbody>
@@ -128,7 +134,7 @@ export function imprimirListaNovembro(ctxs: ContratoContexto[], docs: ContratoDo
       <img src="${LOGO}" alt="Sítio-Escola Geranium">
       <div><h1>Parcela de novembro · Matrícula 2027</h1>
         <div class="sub">Sítio-Escola Geranium · emitida em ${hoje}</div></div>
-      <div class="tot">${comDesconto.length} ${comDesconto.length === 1 ? 'criança' : 'crianças'} com parcela em novembro<br>Total previsto: <b>${moeda(totalNov)}</b></div>
+      <div class="tot">${comDesconto.length} ${comDesconto.length === 1 ? 'criança' : 'crianças'} com parcela em novembro<br>Total previsto: <b>${moeda(totalNov)}</b><br>Recebido: ${moeda(totalPago)} (${qtdPago}) · Pendente: ${moeda(somar([totalNov, -totalPago]))} (${comDesconto.length - qtdPago})</div>
     </div>
     <p class="nota">Mensalidade de janeiro = ensino regular + contraturno + lanche. Desconto padrão de 50% (crianças com outro percentual ou sem desconto estão indicadas ao lado do nome; sem desconto, vale a mensalidade cheia); o restante dividido ao meio: metade em novembro e metade em janeiro (centavo ímpar fica em janeiro). Pix: CNPJ ${PIX_CHAVE_FORMATADA} · Financeiro: ${ZAP_FINANCEIRO_FORMATADO}.</p>
     <table><thead><tr>
@@ -193,7 +199,7 @@ export async function baixarExcelNovembro(ctxs: ContratoContexto[], docs: Contra
     { cels: cab, estilo: 1 },
   ];
   const moedaEst = [0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 0, 0, 0];
-  com.forEach((l, i) => L.push({ cels: [i + 1, l.turma, l.nome, l.responsavel, l.telefone, l.contrato, l.mensalidade, l.desconto, l.novembro, l.janeiro, '', '', l.percentual], estilo: moedaEst }));
+  com.forEach((l, i) => L.push({ cels: [i + 1, l.turma, l.nome, l.responsavel, l.telefone, l.contrato, l.mensalidade, l.desconto, l.novembro, l.janeiro, l.pago ? 'Sim' : '', l.pagoEm, l.percentual], estilo: moedaEst }));
   const ini = 3, fim = 2 + com.length;
   if (com.length) {
     L.push({

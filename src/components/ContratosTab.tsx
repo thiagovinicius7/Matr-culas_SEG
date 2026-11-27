@@ -3,7 +3,7 @@ import { Student, Guardian, Enrollment, ContraturnoSegment, RegularClass, Contra
 import { ANO_CARTA_INTENCAO, TAXA_MATERIAL_2027, calculateAgeAtCutoff, getRegularClassForAgeDynamic } from '../data';
 import { carregarColecao } from '../syncCache';
 import { getCollectionData, saveDocument, deleteDocument, proximoNumeroContrato } from '../firebase';
-import { montarSituacoes, montarCriancas, mesmoConteudo, COLECAO_SITUACAO, percentualDescontoJaneiro, camposDescontoJaneiro, dividirJaneiro, PERCENTUAL_DESCONTO_JANEIRO } from '../situacao/situacao';
+import { montarSituacoes, montarCriancas, moeda, mesmoConteudo, COLECAO_SITUACAO, percentualDescontoJaneiro, camposDescontoJaneiro, dividirJaneiro, PERCENTUAL_DESCONTO_JANEIRO } from '../situacao/situacao';
 import type { SituacaoDoc, CriancaSituacao } from '../situacao/situacao';
 import LembretePix from './LembretePix';
 import { imprimirListaNovembro, baixarExcelNovembro } from '../situacao/listaNovembro';
@@ -74,6 +74,7 @@ export default function ContratosTab({ students, guardians, enrollments, contrat
   const [filtroPerfil, setFiltroPerfil] = useState<'' | PerfilContrato>('');
   const [filtroStatus, setFiltroStatus] = useState<StatusContrato | null>(null);
   const [soIncompletos, setSoIncompletos] = useState(false);
+  const [filtroNovembro, setFiltroNovembro] = useState<'' | 'pagas' | 'pendentes'>('');
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [abertoId, setAbertoId] = useState<string | null>(null);
   const [painelModelos, setPainelModelos] = useState(false);
@@ -110,6 +111,17 @@ export default function ContratosTab({ students, guardians, enrollments, contrat
       showToast('Desconto de janeiro salvo', `${l.aluno.nome.split(' ')[0]}: ${pct > 0 ? `${String(pct).replace('.', ',')}%` : 'sem desconto'}. Clique em "Página das famílias" para a família ver.`, 'success', 6000);
     } catch (e: any) {
       showToast('Não foi possível salvar o desconto', String(e?.message || e), 'error', 8000);
+    }
+  };
+
+  // ---------- 1ª parcela (novembro): recebida ou não ----------
+  const salvarPagamentoNovembro = async (l: Linha, pago: boolean, data: string, obs: string) => {
+    if (!onSaveEnrollment) return;
+    try {
+      await onSaveEnrollment({ ...l.carta.base, parcelaNov2027Paga: pago, parcelaNov2027PagaEm: pago ? data : '', parcelaNov2027Obs: obs.trim() }, false);
+      showToast(pago ? '1ª parcela marcada como paga' : 'Pagamento desmarcado', `${l.aluno.nome.split(' ')[0]}. Clique em "Página das famílias" para a família ver.`, 'success', 6000);
+    } catch (e: any) {
+      showToast('Não foi possível salvar o pagamento', String(e?.message || e), 'error', 8000);
     }
   };
 
@@ -205,6 +217,8 @@ export default function ContratosTab({ students, guardians, enrollments, contrat
     return linhas.filter(l => {
       if (filtroPerfil && l.perfil !== filtroPerfil) return false;
       if (soIncompletos && l.faltas.length === 0) return false;
+      if (filtroNovembro === 'pagas' && !l.carta.base?.parcelaNov2027Paga) return false;
+      if (filtroNovembro === 'pendentes' && l.carta.base?.parcelaNov2027Paga) return false;
       if (q) {
         const r = responsavelFinanceiro(guardians, l.aluno.id);
         if (!(l.aluno.nome.toLowerCase().includes(q) || (r?.nome || '').toLowerCase().includes(q))) return false;
@@ -213,7 +227,7 @@ export default function ContratosTab({ students, guardians, enrollments, contrat
       return true;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [linhas, busca, filtroPerfil, filtroStatus, soIncompletos, docs, guardians]);
+  }, [linhas, busca, filtroPerfil, filtroStatus, soIncompletos, filtroNovembro, docs, guardians]);
 
   const grupos = useMemo(() => {
     const m = new Map<string, Linha[]>();
@@ -222,6 +236,15 @@ export default function ContratosTab({ students, guardians, enrollments, contrat
   }, [visiveis]);
 
   const incompletos = linhas.filter(l => l.faltas.length > 0).length;
+  const novembro = useMemo(() => {
+    let pagas = 0, pendentes = 0, recebido = 0, aReceber = 0;
+    for (const l of linhas) {
+      const v = dividirJaneiro(l.carta, percentualDescontoJaneiro(l.carta.base));
+      if (v.novembro <= 0) continue;
+      if (l.carta.base?.parcelaNov2027Paga) { pagas++; recebido += v.novembro; } else { pendentes++; aReceber += v.novembro; }
+    }
+    return { pagas, pendentes, recebido: Math.round(recebido * 100) / 100, aReceber: Math.round(aReceber * 100) / 100 };
+  }, [linhas]);
   // quantos documentos "gerados, falta enviar" os alunos selecionados têm (alimenta o botão de marcar como enviados)
   const geradosSelecionados = linhas.filter(l => sel.has(l.aluno.id)).reduce((n, l) => n + l.tipos.filter(t => statusDe(l.aluno.id, t) === 'gerado').length, 0);
   const modelosFaltando = ORDEM_TIPOS.filter(t => !modelos.find(m => m.id === t));
@@ -513,6 +536,20 @@ export default function ContratosTab({ students, guardians, enrollments, contrat
         </button>
       )}
 
+      {/* Parcela de novembro: pagas x pendentes */}
+      <div className="bg-white border border-slate-200 rounded-lg p-3 flex flex-wrap items-center gap-2">
+        <span className="text-xs font-bold text-brand-green-dark mr-1">1ª parcela (novembro):</span>
+        <button onClick={() => setFiltroNovembro(filtroNovembro === 'pagas' ? '' : 'pagas')} aria-pressed={filtroNovembro === 'pagas'}
+          className={`px-3 py-1.5 rounded-lg border text-xs cursor-pointer ${filtroNovembro === 'pagas' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-emerald-50 border-emerald-200 text-emerald-900 hover:border-emerald-400'}`}>
+          ✓ <strong>{novembro.pagas}</strong> pagas · {moeda(novembro.recebido)}
+        </button>
+        <button onClick={() => setFiltroNovembro(filtroNovembro === 'pendentes' ? '' : 'pendentes')} aria-pressed={filtroNovembro === 'pendentes'}
+          className={`px-3 py-1.5 rounded-lg border text-xs cursor-pointer ${filtroNovembro === 'pendentes' ? 'bg-brand-orange text-white border-brand-orange' : 'bg-orange-50 border-orange-200 text-orange-900 hover:border-orange-400'}`}>
+          ○ <strong>{novembro.pendentes}</strong> pendentes · {moeda(novembro.aReceber)}
+        </button>
+        <span className="text-[11px] text-slate-400">{filtroNovembro ? 'Toque de novo para ver todos.' : 'Toque para filtrar. Marque o pagamento na gaveta do aluno.'}</span>
+      </div>
+
       {/* Filtros por andamento */}
       <nav className="flex gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-5 sm:overflow-visible sm:pb-0" aria-label="Filtrar por andamento">
         {ORDEM_STATUS.map(s => (
@@ -571,6 +608,9 @@ export default function ContratosTab({ students, guardians, enrollments, contrat
                     {(() => { const p = percentualDescontoJaneiro(l.carta.base); return p === PERCENTUAL_DESCONTO_JANEIRO ? null : (
                       <span className={`inline-block mt-0.5 text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded ${p > 0 ? 'bg-sky-100 text-sky-800' : 'bg-rose-100 text-rose-800'}`}>{p > 0 ? `Desconto jan. ${String(p).replace('.', ',')}%` : 'Sem desconto jan.'}</span>
                     ); })()}
+                    {l.carta.base?.parcelaNov2027Paga
+                      ? <span className="inline-block mt-0.5 ml-1 text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">✓ Nov. paga{l.carta.base.parcelaNov2027PagaEm ? ` ${ddmm(l.carta.base.parcelaNov2027PagaEm)}` : ''}</span>
+                      : <span className="inline-block mt-0.5 ml-1 text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">Nov. pendente</span>}
                   </div>
                   <div className="flex flex-wrap gap-1.5 flex-1 min-w-[240px]">{l.tipos.map(t => chip(l, t))}</div>
                   <div className="w-44 text-[11px] font-semibold">
@@ -598,6 +638,7 @@ export default function ContratosTab({ students, guardians, enrollments, contrat
               mensagem={mensagemFicha(linhaAberta)} link={linkFicha(linhaAberta.aluno.id)} showToast={showToast}
               onDescontoJaneiro={onSaveEnrollment ? salvarDescontoJaneiro : undefined}
               crianca={montarCriancas([linhaAberta.ctx], docs).get(linhaAberta.aluno.id)?.crianca}
+              onPagamentoNovembro={onSaveEnrollment ? salvarPagamentoNovembro : undefined}
             />
           </aside>
         </>
@@ -623,9 +664,10 @@ interface GavetaProps {
   mensagem: string; link: string; showToast: ShowToast;
   onDescontoJaneiro?: (l: Linha, percentual: number) => Promise<void>;
   crianca?: CriancaSituacao; // mesmo resumo da página das famílias (para o lembrete do Pix)
+  onPagamentoNovembro?: (l: Linha, pago: boolean, data: string, obs: string) => Promise<void>;
 }
 
-function GavetaAluno({ l, guardians, docDe, ocupado, onFechar, onGerar, onBaixar, onMuda, onMudaVarios, onDesfazer, onCampo, mensagem, link, showToast, onDescontoJaneiro, crianca }: GavetaProps) {
+function GavetaAluno({ l, guardians, docDe, ocupado, onFechar, onGerar, onBaixar, onMuda, onMudaVarios, onDesfazer, onCampo, mensagem, link, showToast, onDescontoJaneiro, crianca, onPagamentoNovembro }: GavetaProps) {
   const r = responsavelFinanceiro(guardians, l.aluno.id);
   const c = l.carta;
   const falta = (campo: string) => l.faltas.includes(campo);
@@ -713,6 +755,7 @@ function GavetaAluno({ l, guardians, docDe, ocupado, onFechar, onGerar, onBaixar
       </details>
 
       {onDescontoJaneiro && <DescontoJaneiroBox l={l} onSalvar={onDescontoJaneiro} />}
+      {onPagamentoNovembro && crianca && crianca.novembro > 0 && <PagamentoNovembroBox l={l} valor={crianca.novembro} onSalvar={onPagamentoNovembro} />}
       {crianca && <LembretePix c={crianca} responsavel={r?.nome} telefone={telefone} showToast={showToast} />}
 
       {gerados.length >= 2 && (
@@ -845,6 +888,46 @@ function DescontoJaneiroBox({ l, onSalvar }: { l: Linha; onSalvar: (l: Linha, pe
         <p className="text-[11px] text-rose-700">Sem desconto: mensalidade cheia de R$ {formatarMoeda(v.mensalidade)}, em duas parcelas de 50% — novembro <strong>R$ {formatarMoeda(v.novembro)}</strong> e janeiro <strong>R$ {formatarMoeda(v.janeiro)}</strong>.</p>
       )}
       <p className="text-[10px] text-slate-400">Depois de mudar, clique em "Página das famílias" para atualizar o que a família vê.</p>
+    </section>
+  );
+}
+
+// ======================================================================
+// 1ª parcela da mensalidade de janeiro (paga em novembro): recebida?
+// ======================================================================
+function PagamentoNovembroBox({ l, valor, onSalvar }: { l: Linha; valor: number; onSalvar: (l: Linha, pago: boolean, data: string, obs: string) => Promise<void> }) {
+  const base = l.carta.base;
+  const pago = !!base?.parcelaNov2027Paga;
+  const [data, setData] = useState(base?.parcelaNov2027PagaEm || isoHoje());
+  const [obs, setObs] = useState(base?.parcelaNov2027Obs || '');
+  const [salvando, setSalvando] = useState(false);
+  useEffect(() => { setData(base?.parcelaNov2027PagaEm || isoHoje()); setObs(base?.parcelaNov2027Obs || ''); }, [l.aluno.id, base?.parcelaNov2027PagaEm, base?.parcelaNov2027Obs]);
+  const salvar = async (p: boolean) => { setSalvando(true); try { await onSalvar(l, p, data, obs); } finally { setSalvando(false); } };
+  return (
+    <section className={`border rounded-lg p-3 space-y-2.5 ${pago ? 'bg-emerald-50 border-emerald-300' : 'bg-white border-slate-200'}`}>
+      <div className="flex items-center justify-between gap-2">
+        <h4 className="text-xs font-bold text-slate-700">1ª parcela · novembro ({moeda(valor)})</h4>
+        {salvando ? <Loader2 size={13} className="animate-spin text-slate-400" />
+          : <span className={`text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded ${pago ? 'bg-emerald-600 text-white' : 'bg-orange-100 text-orange-800'}`}>{pago ? `✓ Paga ${ddmm(base?.parcelaNov2027PagaEm)}` : 'Pendente'}</span>}
+      </div>
+      <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600">
+        <label className="flex items-center gap-1">Data
+          <input type="date" value={data} onChange={e => setData(e.target.value)} className="text-xs px-2 py-1 rounded-md border border-slate-200 bg-white" />
+        </label>
+        <input value={obs} onChange={e => setObs(e.target.value)} placeholder="Observação (opcional)" aria-label="Observação do pagamento"
+          className="flex-1 min-w-[140px] text-xs px-2 py-1 rounded-md border border-slate-200 bg-white" />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {!pago ? (
+          <button type="button" disabled={salvando || !data} onClick={() => salvar(true)}
+            className="px-3 py-1.5 text-[11px] font-bold rounded-md bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer disabled:opacity-50">✓ Marcar como paga</button>
+        ) : <>
+          <button type="button" disabled={salvando || !data} onClick={() => salvar(true)}
+            className="px-3 py-1.5 text-[11px] font-bold rounded-md bg-white border border-emerald-300 text-emerald-900 hover:bg-emerald-100 cursor-pointer disabled:opacity-50">Salvar data/observação</button>
+          <button type="button" disabled={salvando} onClick={() => salvar(false)}
+            className="px-3 py-1.5 text-[11px] font-bold rounded-md bg-white border border-rose-200 text-rose-700 hover:bg-rose-50 cursor-pointer disabled:opacity-50">Desmarcar</button>
+        </>}
+      </div>
     </section>
   );
 }

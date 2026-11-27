@@ -80,6 +80,10 @@ export interface CriancaSituacao {
   novembro: number;
   janeiro: number;
   partes: { regular: number; contraturno: number; lanche: number };
+  /** 1ª parcela (novembro) já recebida pelo financeiro. */
+  pagoNovembro?: boolean;
+  /** Data do pagamento (YYYY-MM-DD). */
+  pagoNovembroEm?: string;
 }
 
 export interface SituacaoDoc {
@@ -174,6 +178,7 @@ export function montarCriancas(ctxs: ContratoContexto[], docs: ContratoDoc[], an
         mensalidade: v.mensalidade, desconto: v.desconto,
         novembro: v.novembro, janeiro: v.janeiro,
         partes: v.partes,
+        ...(carta.base?.parcelaNov2027Paga ? { pagoNovembro: true, pagoNovembroEm: carta.base.parcelaNov2027PagaEm || '' } : {}),
       },
     });
   }

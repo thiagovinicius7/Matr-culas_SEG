@@ -121,6 +121,7 @@ export default function LembretePix({ c, responsavel, telefone, showToast }: Pro
       <div>
         <h4 className="font-bold text-sm text-orange-900 flex items-center gap-1.5"><ImageIcon size={14} /> Lembrete do Pix (só a equipe vê)</h4>
         <p className="text-[11px] text-orange-900/80">A mesma tela que a família vê pelo CPF, em imagem, para mandar no WhatsApp.</p>
+        {c.pagoNovembro && <p className="mt-1.5 text-[11px] font-bold text-emerald-800 bg-emerald-100 rounded px-2 py-1">✓ Esta família já pagou a 1ª parcela. Não precisa mandar lembrete.</p>}
       </div>
 
       {/* ---------- cartão que vira imagem ---------- */}

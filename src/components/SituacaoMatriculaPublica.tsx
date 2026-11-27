@@ -136,7 +136,8 @@ function CartaoCrianca({ c, inicialAberto }: { c: CriancaSituacao; inicialAberto
   const [aberto, setAberto] = useState(inicialAberto);
   const [qr, setQr] = useState('');
   const [copiado, setCopiado] = useState<'pix' | 'chave' | ''>('');
-  const codigo = c.liberado ? gerarPixCopiaECola(c.novembro) : '';
+  const codigo = c.liberado && !c.pagoNovembro ? gerarPixCopiaECola(c.novembro) : '';
+  const dataPago = c.pagoNovembroEm ? c.pagoNovembroEm.split('-').reverse().join('/') : '';
 
   useEffect(() => {
     if (!codigo) return;
@@ -161,7 +162,9 @@ function CartaoCrianca({ c, inicialAberto }: { c: CriancaSituacao; inicialAberto
           <span className="block font-display font-bold text-lg text-brand-green-dark leading-tight">{c.nome}</span>
           <span className="block text-sm text-slate-600">Turma em 2027: <strong className="text-slate-800">{c.turma}</strong></span>
           <span className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full ${rotuloAndamento.cls}`}>{rotuloAndamento.ic}{rotuloAndamento.t}</span>
-          {!aberto && c.liberado && <span className="block text-xs text-slate-600">1ª parcela (novembro): <strong className="text-brand-orange">{moeda(c.novembro)}</strong></span>}
+          {!aberto && c.liberado && (c.pagoNovembro
+            ? <span className="block text-xs font-bold text-emerald-700">✓ 1ª parcela recebida{dataPago ? ` em ${dataPago}` : ''}</span>
+            : <span className="block text-xs text-slate-600">1ª parcela (novembro): <strong className="text-brand-orange">{moeda(c.novembro)}</strong></span>)}
         </span>
         <ChevronDown size={20} className={`shrink-0 mt-1 text-slate-500 transition-transform ${aberto ? 'rotate-180' : ''}`} />
       </button>
@@ -198,7 +201,7 @@ function CartaoCrianca({ c, inicialAberto }: { c: CriancaSituacao; inicialAberto
               <div className="rounded-lg bg-brand-orange text-white p-3">
                 <div className="text-[10px] font-bold uppercase tracking-wide opacity-90">1ª parcela · novembro</div>
                 <div className="text-xl font-black">{moeda(c.novembro)}</div>
-                <div className="text-[11px] opacity-90">pague neste mês</div>
+                <div className="text-[11px] opacity-90">{c.pagoNovembro ? `✓ recebida${dataPago ? ` em ${dataPago}` : ''}` : 'pague neste mês'}</div>
               </div>
               <div className="rounded-lg bg-slate-100 text-slate-800 p-3">
                 <div className="text-[10px] font-bold uppercase tracking-wide text-slate-500">2ª parcela · janeiro</div>
@@ -208,6 +211,13 @@ function CartaoCrianca({ c, inicialAberto }: { c: CriancaSituacao; inicialAberto
             </div>
           </div>
 
+          {c.pagoNovembro ? (
+            <div className="rounded-xl border-2 border-emerald-600 bg-emerald-50 p-4 text-center space-y-1">
+              <CheckCircle2 size={28} className="mx-auto text-emerald-600" />
+              <h3 className="text-sm font-bold text-emerald-800">1ª parcela recebida{dataPago ? ` em ${dataPago}` : ''}</h3>
+              <p className="text-xs text-emerald-900/80">Obrigado! A 2ª parcela ({moeda(c.janeiro)}) será paga em janeiro.</p>
+            </div>
+          ) : <>
           <div className="rounded-xl border-2 border-brand-green-dark p-4 space-y-3">
             <h3 className="text-sm font-bold text-brand-green-dark">Pague a 1ª parcela via Pix</h3>
             {qr && <img src={qr} alt={`QR code do Pix de ${moeda(c.novembro)}`} className="w-56 h-56 mx-auto rounded-lg border border-slate-200" />}
@@ -232,6 +242,7 @@ function CartaoCrianca({ c, inicialAberto }: { c: CriancaSituacao; inicialAberto
             </a>
             <p className="text-[11px] text-slate-500 text-center">Vai abrir o WhatsApp do financeiro com a mensagem pronta. É só anexar o comprovante e enviar.</p>
           </div>
+          </>}
         </div>
       ) : (
         <div className="px-4 pb-5 space-y-3">
