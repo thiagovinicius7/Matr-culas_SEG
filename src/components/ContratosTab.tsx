@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useVoltarFecha } from '../navegacao';
 import { Student, Guardian, Enrollment, ContraturnoSegment, RegularClass, ContraturnoPrice, ContratoDoc, ContratoModelo, StatusContrato } from '../types';
 import { ANO_CARTA_INTENCAO, TAXA_MATERIAL_2027, calculateAgeAtCutoff, getRegularClassForAgeDynamic } from '../data';
 import { carregarColecao } from '../syncCache';
@@ -249,6 +250,7 @@ export default function ContratosTab({ students, guardians, enrollments, contrat
   const geradosSelecionados = linhas.filter(l => sel.has(l.aluno.id)).reduce((n, l) => n + l.tipos.filter(t => statusDe(l.aluno.id, t) === 'gerado').length, 0);
   const modelosFaltando = ORDEM_TIPOS.filter(t => !modelos.find(m => m.id === t));
   const linhaAberta = abertoId ? linhas.find(l => l.aluno.id === abertoId) : undefined;
+  useVoltarFecha(!!linhaAberta, () => setAbertoId(null));
 
   // ---------- geração ----------
   const numerosDoAluno = (alunoId: string): NumerosContrato => {

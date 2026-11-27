@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useVoltarFecha } from '../navegacao';
 import {
   Shirt, Plus, Link2, MessageCircle, Lock, Unlock, Loader2, Search, Printer, Download, Trash2, X,
   CheckCircle2, Truck, Ban, RotateCcw, AlertTriangle, PackageCheck, Save, Receipt, ListChecks, Settings2, FileSpreadsheet, Users, Upload, Inbox,
@@ -87,6 +88,7 @@ export default function UniformesTab({ students, guardians, enrollments, contrat
   const [verSemCpf, setVerSemCpf] = useState(false);
   const [baixando, setBaixando] = useState(false);
   const [importacao, setImportacao] = useState<{ arquivo: string; mudancas: MudancaPagamento[]; avisos: string[]; iguais: number } | null>(null);
+  useVoltarFecha(!!importacao, () => setImportacao(null));
   const arquivoRef = React.useRef<HTMLInputElement>(null);
 
   const lerPlanilhaDePagamentos = async (f: File) => {
@@ -962,6 +964,7 @@ function PropostasCatalogo({ catalogo, propostas, onSalvo, showToast }: {
 function NovoPedidoEquipe({ campanha, catalogo, showToast, onFechar, onSalvo }: {
   campanha: CampanhaUniforme; catalogo: PecaCatalogo[]; showToast: ShowToast; onFechar: () => void; onSalvo: () => Promise<void>;
 }) {
+  useVoltarFecha(true, onFechar);
   const [lista, setLista] = useState<FamiliaUniforme[] | null>(null);
   const [busca, setBusca] = useState('');
   const [familia, setFamilia] = useState<FamiliaUniforme | null>(null);

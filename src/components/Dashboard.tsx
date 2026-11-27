@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useVoltarFecha } from '../navegacao';
 import { urlDoPackDocument } from '../packDocs';
 import { Student, Guardian, Enrollment, ContraturnoSegment, RegularClass, PackDocument, CoordenacaoSugestao } from '../types';
 import { mensagemLembreteCarta, mensagemReuniao } from '../mensagens';
@@ -75,6 +76,8 @@ export default function Dashboard({
   } | null>(null);
   const [modalSearch, setModalSearch] = useState('');
   const [selectedFaseForModal, setSelectedFaseForModal] = useState<{ label: string; emoji: string; alunoIds: string[] } | null>(null);
+  useVoltarFecha(!!selectedClassForModal, () => setSelectedClassForModal(null));
+  useVoltarFecha(!!selectedFaseForModal, () => setSelectedFaseForModal(null));
   const [isProcessingRollover, setIsProcessingRollover] = useState(false);
   const [activeTab, setActiveTab] = useState<'turmas' | 'fases' | 'docs'>('turmas');
 

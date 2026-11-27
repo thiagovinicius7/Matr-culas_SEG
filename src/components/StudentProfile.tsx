@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useVoltarFecha } from '../navegacao';
 import { Student, Guardian, Enrollment, ContraturnoSegment, FinancialMovement, RegularClass, ContraturnoPrice, EstadoCivil, NegotiationHistoryEntry, FichaSaude, FichaAnamnese } from '../types';
 import { REGULAR_CLASSES, calculateAgeAtCutoff, getRegularClassForAge, getTurmaDoAno, normalizeClassId, getFaseProcesso, getCartaIntencaoInfo, getEnrollmentBaseDaCarta, ANO_CARTA_INTENCAO, getDadosFaltandoParaContrato } from '../data';
 import { User, Phone, Shield, Plus, Edit2, Trash2, Calendar, FileText, Check, X, AlertCircle, FileImage, Calculator, Lock, Ban, CheckCircle, RefreshCw, Sparkles } from 'lucide-react';
@@ -73,6 +74,8 @@ export default function StudentProfile({
   const [isEditingStudent, setIsEditingStudent] = useState(false);
   const [showCartaModal, setShowCartaModal] = useState(false);
   const [showNegotiationModal, setShowNegotiationModal] = useState(false);
+  useVoltarFecha(showCartaModal, () => setShowCartaModal(false));
+  useVoltarFecha(showNegotiationModal, () => setShowNegotiationModal(false));
   const [mostrarFichaSaude, setMostrarFichaSaude] = useState(false);
   const [mostrarFichaAnamnese, setMostrarFichaAnamnese] = useState(false);
   const [matriculaAnoSelecionado, setMatriculaAnoSelecionado] = useState<number | null>(null);

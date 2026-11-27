@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import * as htmlToImage from 'html-to-image';
-import { Share2, Copy, Download, MessageCircle, Loader2, Image as ImageIcon } from 'lucide-react';
+import { Share2, Copy, Download, MessageCircle, Loader2, Image as ImageIcon, ChevronDown } from 'lucide-react';
 import {
   PIX_CHAVE_FORMATADA, ZAP_FINANCEIRO_FORMATADO, PERCENTUAL_DESCONTO_JANEIRO,
   gerarPixCopiaECola, moeda,
@@ -30,6 +30,7 @@ export default function LembretePix({ c, responsavel, telefone, showToast }: Pro
   const cartaoRef = useRef<HTMLDivElement>(null);
   const [qr, setQr] = useState('');
   const [gerando, setGerando] = useState<'' | 'share' | 'copy' | 'down'>('');
+  const [aberto, setAberto] = useState(false);
   const codigo = c.novembro > 0 ? gerarPixCopiaECola(c.novembro) : '';
   const primeiroNome = c.nome.split(' ')[0];
   const nomeResp = (responsavel || '').split(' ')[0];
@@ -118,11 +119,15 @@ export default function LembretePix({ c, responsavel, telefone, showToast }: Pro
 
   return (
     <section className="bg-orange-50 border border-orange-200 rounded-xl p-3.5 space-y-3">
-      <div>
-        <h4 className="font-bold text-sm text-orange-900 flex items-center gap-1.5"><ImageIcon size={14} /> Lembrete do Pix (só a equipe vê)</h4>
-        <p className="text-[11px] text-orange-900/80">A mesma tela que a família vê pelo CPF, em imagem, para mandar no WhatsApp.</p>
-        {c.pagoNovembro && <p className="mt-1.5 text-[11px] font-bold text-emerald-800 bg-emerald-100 rounded px-2 py-1">✓ Esta família já pagou a 1ª parcela. Não precisa mandar lembrete.</p>}
-      </div>
+      <button type="button" onClick={() => setAberto(v => !v)} aria-expanded={aberto} className="w-full flex items-start justify-between gap-2 text-left cursor-pointer">
+        <span>
+          <span className="font-bold text-sm text-orange-900 flex items-center gap-1.5"><ImageIcon size={14} /> Lembrete do Pix (só a equipe vê)</span>
+          {aberto && <span className="block text-[11px] text-orange-900/80">A mesma tela que a família vê pelo CPF, em imagem, para mandar no WhatsApp.</span>}
+        </span>
+        <ChevronDown size={18} className={`shrink-0 text-orange-900/70 transition-transform ${aberto ? 'rotate-180' : ''}`} />
+      </button>
+      {c.pagoNovembro && <p className="text-[11px] font-bold text-emerald-800 bg-emerald-100 rounded px-2 py-1">✓ Esta família já pagou a 1ª parcela. Não precisa mandar lembrete.</p>}
+      {aberto && <>
 
       {/* ---------- cartão que vira imagem ---------- */}
       <div className="overflow-x-auto">
@@ -208,6 +213,7 @@ export default function LembretePix({ c, responsavel, telefone, showToast }: Pro
         No computador: <strong>Copiar imagem</strong>, depois <strong>Abrir WhatsApp da família</strong> e cole a imagem na conversa (Ctrl+V).
         No celular: <strong>Compartilhar</strong> e escolha o WhatsApp.
       </p>
+      </>}
     </section>
   );
 }

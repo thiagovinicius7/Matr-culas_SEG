@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useVoltarFecha } from '../navegacao';
 import { percentualDescontoJaneiro, camposDescontoJaneiro } from '../situacao/situacao';
 import { Student, Guardian, Enrollment, ContraturnoSegment, RegularClass, ContraturnoPrice } from '../types';
 import { REGULAR_CLASSES, getContraturnoPriceDynamic, normalizeClassId, getCartaIntencaoInfo, getEnrollmentBaseDaCarta, ANO_CARTA_INTENCAO, getNextYearClass, calculateAgeAtCutoff, getFaseProcesso } from '../data';
@@ -69,6 +70,8 @@ export default function RematriculaList({
   const [editingNotesStudentId, setEditingNotesStudentId] = useState<string | null>(null);
   const [tempNotesValue, setTempNotesValue] = useState('');
   const [activeCartaStudentId, setActiveCartaStudentId] = useState<string | null>(null);
+  useVoltarFecha(!!activeCartaStudentId, () => setActiveCartaStudentId(null));
+  useVoltarFecha(!!parceriaMsgStudentId, () => setParceriaMsgStudentId(null));
 
   // Available enrollment years
   const availableYears = Array.from(new Set([2026, ...enrollments.map(e => e.ano)])).sort((a, b) => a - b);

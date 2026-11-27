@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useVoltarFecha } from '../navegacao';
 import {
   Sprout, Plus, Link2, Pencil, Users, ArrowLeft, Printer, Download, Search, Trash2, X, Loader2,
   CalendarDays, Clock, MessageCircle, Check, UserPlus, Lock, Unlock,
@@ -322,6 +323,7 @@ function ListaVivencias({ vivencias, porVivencia, turmas, onNova, onAbrir, onEdi
 function EditorVivencia({ v, ehNova, onCancelar, onSalvar, onExcluir }: {
   v: Vivencia; ehNova: boolean; onCancelar: () => void; onSalvar: (v: Vivencia) => void; onExcluir: () => void;
 }) {
+  useVoltarFecha(true, onCancelar);
   const [f, setF] = useState<Vivencia>(v);
   const [salvando, setSalvando] = useState(false);
   const set = <K extends keyof Vivencia>(k: K, val: Vivencia[K]) => setF(x => ({ ...x, [k]: val }));
@@ -735,6 +737,7 @@ function ResumoPorTurma({ inscricoes, turmas, titulo, nota, extra, selecionada, 
 function EditorInscricao({ i, v, ehNova, onCancelar, onSalvar }: {
   i: VivenciaInscricao; v: Vivencia; ehNova: boolean; onCancelar: () => void; onSalvar: (i: VivenciaInscricao) => Promise<void>;
 }) {
+  useVoltarFecha(true, onCancelar);
   const [f, setF] = useState<VivenciaInscricao>(i);
   const [salvando, setSalvando] = useState(false);
   const set = <K extends keyof VivenciaInscricao>(k: K, val: VivenciaInscricao[K]) => setF(x => ({ ...x, [k]: val }));

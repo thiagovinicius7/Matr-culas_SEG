@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { TAMANHO_MAX_PACK_DOC } from './packDocs';
 import { bytesParaBase64 } from './contratos/gerarDocx';
 import { Student, Guardian, Enrollment, ContraturnoSegment, FinancialMovement, RegularClass, ContraturnoPrice, NegotiationHistoryEntry, ContraturnoDailyException, PackDocument, CoordenacaoSugestao, FichaSaude, FichaAnamnese } from './types';
@@ -59,6 +59,7 @@ import FichaAnamneseForm from './components/FichaAnamneseForm';
 import { ToastContainer, ToastMessage } from './components/Toast';
 import { LayoutDashboard, Users, Calculator, ClipboardList, CalendarDays, Sprout, Menu, X, Settings, LogOut, Download, Upload, Database, ShieldCheck, Loader2, FileText, Leaf, Shirt } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { empurrarHistorico, trocarHistorico, useVoltarFecha } from './navegacao';
 
 // Data/hora em que esta versão foi publicada (vem do vite.config.ts). O typeof evita
 // erro se, por algum motivo, o valor não tiver sido injetado no build.
@@ -69,6 +70,7 @@ const VERSAO_PUBLICADA = typeof __BUILD_TIME__ !== 'undefined'
 export default function App() {
   const [activeTab, setActiveTab] = useState<string>('dashboard');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
+  useVoltarFecha(isMobileMenuOpen, () => setIsMobileMenuOpen(false));
   const [loading, setLoading] = useState<boolean>(true);
 
   // Toast Notifications State
@@ -433,6 +435,26 @@ export default function App() {
     setEnrollments(prev => prev.map(e => corrigidas.find(c => c.id === e.id) || e));
     corrigidas.forEach(c => { saveDocument('enrollments', c).catch(err => console.error('Correção só contraturno:', err)); });
   }, [loading, currentUser, students, enrollments]);
+
+  // Botão "voltar" do navegador/celular: volta para a aba anterior em vez de sair do sistema
+  const abaAtualRef = useRef(activeTab);
+  abaAtualRef.current = activeTab;
+  const abaVeioDoVoltar = useRef(false);
+  useEffect(() => {
+    if (abaVeioDoVoltar.current) { abaVeioDoVoltar.current = false; return; }
+    const st = window.history.state;
+    if (st?.aba === activeTab) return;
+    if (!st?.aba) trocarHistorico({ aba: activeTab, janela: null });
+    else empurrarHistorico({ aba: activeTab, janela: null });
+  }, [activeTab]);
+  useEffect(() => {
+    const aoVoltar = (e: PopStateEvent) => {
+      const aba = e.state?.aba;
+      if (aba && aba !== abaAtualRef.current) { abaVeioDoVoltar.current = true; setActiveTab(aba); setIsMobileMenuOpen(false); }
+    };
+    window.addEventListener('popstate', aoVoltar);
+    return () => window.removeEventListener('popstate', aoVoltar);
+  }, []);
 
   // Saiu da Lista de Trabalho: na próxima vez ela abre completa, sem aluno pré-filtrado
   useEffect(() => { if (activeTab !== 'rematricula') setFiltroListaAluno(''); }, [activeTab]);
