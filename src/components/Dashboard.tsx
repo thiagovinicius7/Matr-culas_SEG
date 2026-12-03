@@ -20,7 +20,8 @@ import {
   Sparkles,
   ArrowRightCircle,
   AlertTriangle,
-  ChevronDown
+  ChevronDown,
+  ShieldCheck
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -163,6 +164,9 @@ export default function Dashboard({
   const activeStudents = alunosDoAno;
   const totalStudentsCount = activeStudents.length;
   const activeStudentsCount = activeStudents.length;
+  // Quem tem "Outras pessoas autorizadas a buscar a criança" preenchido no cadastro
+  const comAutorizados = activeStudents.filter(s => (s.autorizadosBuscar || '').trim() !== '');
+  const semAutorizados = activeStudents.filter(s => (s.autorizadosBuscar || '').trim() === '');
 
   // Rematrícula Funnel - Filter to active students in activeYear
   const activeStudentIds = new Set(activeStudents.map(s => s.id));
@@ -589,6 +593,32 @@ export default function Dashboard({
                 {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(totalRevenueWithDiscount)}
               </span>
             </div>
+          </div>
+        </motion.div>
+        <motion.div 
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: 0.18 }}
+          onClick={() => setSelectedFaseForModal({ label: `Sem autorizados a buscar (${activeYear})`, emoji: '🚸', alunoIds: semAutorizados.map(s => s.id) })}
+          title="Clique para ver quem ainda não informou"
+          className="bg-white p-4 rounded-lg border border-slate-150 shadow-xs flex items-center gap-4 cursor-pointer hover:border-brand-green-light transition-colors"
+        >
+          <div className="p-2.5 bg-sky-50 text-sky-700 rounded-lg">
+            <ShieldCheck size={20} />
+          </div>
+          <div>
+            <p className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Autorizados a buscar</p>
+            <h3 className="text-lg font-bold text-brand-green-dark mt-0.5">
+              {comAutorizados.length} <span className="text-xs font-semibold text-slate-400">de {activeStudentsCount}</span>
+            </h3>
+            <p className="text-[10px] text-slate-500 mt-0.5">
+              <span
+                onClick={(ev) => { ev.stopPropagation(); setSelectedFaseForModal({ label: `Com autorizados a buscar (${activeYear})`, emoji: '🛡️', alunoIds: comAutorizados.map(s => s.id) }); }}
+                className="hover:underline"
+              ><strong className="text-slate-700">{comAutorizados.length}</strong> informados</span>
+              {' · '}
+              <span className="hover:underline"><strong className="text-amber-700">{semAutorizados.length}</strong> sem informação</span>
+            </p>
           </div>
         </motion.div>
       </div>
