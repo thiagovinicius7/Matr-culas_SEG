@@ -120,6 +120,7 @@ export interface Enrollment {
   // Novos campos para Carta de Intenção e Rematrícula 2027
   valorProposto2027?: number; // Valor personalizado editável para a regular de 2027
   turmaPropostaId2027?: string; // Turma prevista 2027
+  turmaNomeCarta2026?: string; // Nome da turma atual (2026) mostrado na Carta, se diferente do cadastro (ex.: "Melaço"). Só texto: valor e próxima turma continuam os da turma cadastrada
   turmaDefinidaManualmente?: boolean; // Turma trocada pela equipe (ex.: aluno adiantado), não pela data de nascimento
   contraturnoDesejado2027?: boolean;
   diasContraturno2027?: ('Seg' | 'Ter' | 'Qua' | 'Qui' | 'Sex')[];

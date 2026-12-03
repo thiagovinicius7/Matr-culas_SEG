@@ -77,6 +77,13 @@ export default function CartaIntencaoForm({
   const currentAlmocoVal = enrollment?.adicionarAlmoco ? (enrollment.valorAlmoco || 0) : 0;
   const currentTotal = currentRegularVal + currentContVal + currentLancheVal + currentAlmocoVal;
 
+  // Nome da turma 2026 que aparece na Carta. Por padrão é o da turma
+  // cadastrada; a equipe pode trocar só o texto (ex.: criança cadastrada
+  // como Mirim 1 que de fato está no Melaço, pagando o valor da Mirim).
+  const [turmaNomeCarta2026, setTurmaNomeCarta2026] = useState<string>(() => enrollment?.turmaNomeCarta2026 || '');
+  const [editandoNomeTurma2026, setEditandoNomeTurma2026] = useState(false);
+  const nomeTurma2026 = turmaNomeCarta2026.trim() || class2026.nome;
+
   const [turmaPropostaId2027, setTurmaPropostaId2027] = useState<string>(() => {
     return enrollment?.turmaPropostaId2027 || suggestedClass2027.id;
   });
@@ -288,6 +295,7 @@ export default function CartaIntencaoForm({
       valorProposto2027: Number(valorProposto2027),
       valorContraturnoProposto2027: contraturnoDesejado ? Number(valorContraturnoProposto2027) : undefined,
       turmaPropostaId2027,
+      turmaNomeCarta2026: turmaNomeCarta2026.trim() && turmaNomeCarta2026.trim() !== class2026.nome ? turmaNomeCarta2026.trim() : '',
       // Aluno novo: a matrícula de 2027 é a própria matrícula dele, então trocar a turma na Carta
       // (ex.: criança adiantada na escola anterior) troca a turma da matrícula e do contrato.
       ...(isNewStudent && enrollment.ano === 2027 && turmaPropostaId2027 !== 'sem_regular'
@@ -521,8 +529,40 @@ export default function CartaIntencaoForm({
             <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Aluno(a)</p>
             <p className="text-base font-bold text-brand-green-dark">{student.nome}</p>
             <p className="text-xs text-slate-600">
-              Turma Atual (2026): <span className="font-semibold text-slate-800">{class2026.nome}</span> ({age2026} anos)
+              Turma Atual (2026): <span className="font-semibold text-slate-800">{nomeTurma2026}</span> ({age2026} anos)
+              {!editandoNomeTurma2026 && (
+                <button
+                  type="button"
+                  onClick={() => setEditandoNomeTurma2026(true)}
+                  className="ml-2 text-[11px] font-bold text-brand-orange hover:underline cursor-pointer print:hidden"
+                  title="Muda só o nome que aparece na Carta; o valor continua o da turma cadastrada"
+                >
+                  trocar nome
+                </button>
+              )}
             </p>
+            {editandoNomeTurma2026 && (
+              <div className="flex flex-wrap items-center gap-2 pt-1 print:hidden">
+                <input
+                  type="text"
+                  value={turmaNomeCarta2026}
+                  onChange={(e) => setTurmaNomeCarta2026(e.target.value)}
+                  placeholder={class2026.nome}
+                  className="text-xs border border-slate-300 rounded px-2 py-1 w-40"
+                  autoFocus
+                />
+                <button
+                  type="button"
+                  onClick={() => setEditandoNomeTurma2026(false)}
+                  className="text-[11px] font-bold px-2 py-1 rounded bg-brand-green-dark text-white cursor-pointer"
+                >
+                  OK
+                </button>
+                <span className="text-[10px] text-slate-500">
+                  Cadastro: {class2026.nome}. Vazio = usa o cadastro. Salve a Carta para gravar.
+                </span>
+              </div>
+            )}
           </div>
 
           <div className="space-y-1 sm:text-right border-t sm:border-t-0 sm:border-l border-slate-200 pt-2 sm:pt-0 sm:pl-4">
@@ -552,7 +592,7 @@ export default function CartaIntencaoForm({
             <div className="space-y-3 text-xs text-slate-700">
               <div className="flex justify-between items-center py-1.5 border-b border-emerald-100">
                 <span className="text-slate-600">Turma e Idade:</span>
-                <span className="font-semibold text-slate-800">{class2026.nome} ({age2026} anos)</span>
+                <span className="font-semibold text-slate-800">{nomeTurma2026} ({age2026} anos)</span>
               </div>
 
               <div className="flex justify-between items-center py-1.5 border-b border-emerald-100">
