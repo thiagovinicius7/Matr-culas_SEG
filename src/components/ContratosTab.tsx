@@ -8,6 +8,7 @@ import { montarSituacoes, montarCriancas, moeda, mesmoConteudo, COLECAO_SITUACAO
 import type { SituacaoDoc, CriancaSituacao } from '../situacao/situacao';
 import LembretePix from './LembretePix';
 import { imprimirListaNovembro, baixarExcelNovembro } from '../situacao/listaNovembro';
+import { baixarExcelGeral } from '../situacao/listaGeral';
 import {
   TipoContrato, ORDEM_TIPOS, NOMES_DOCS, NOMES_PERFIL, PerfilContrato, ContratoContexto, CartaResolvida, NumerosContrato,
   elegivelParaContrato, resolverCarta, documentosDoAluno, perfilDoAluno, validarParaContrato, montarDadosDoContrato,
@@ -168,6 +169,16 @@ export default function ContratosTab({ students, guardians, enrollments, contrat
       showToast('Planilha baixada', `${r.total} criança(s) com parcela em novembro${r.sem ? ` (inclui ${r.sem} sem desconto)` : ''}.`, 'success', 6000);
     } catch (e: any) {
       showToast('Não foi possível gerar a planilha', String(e?.message || e), 'error', 8000);
+    }
+  };
+
+  const excelGeral = async () => {
+    try {
+      const ctxs = students.map(aluno => ({ student: aluno, guardians, enrollments, classPrices, contraturnoPrices, contraturnos } as ContratoContexto));
+      const r = await baixarExcelGeral(ctxs, docsRef.current);
+      showToast('Lista geral baixada', `${r.total} criança(s), ${r.assinados} com contrato assinado.`, 'success', 6000);
+    } catch (e: any) {
+      showToast('Não foi possível gerar a lista geral', String(e?.message || e), 'error', 8000);
     }
   };
 
@@ -459,6 +470,10 @@ export default function ContratosTab({ students, guardians, enrollments, contrat
           <button onClick={excelNovembro} title="Baixa a lista da parcela de novembro em planilha Excel (.xlsx)"
             className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold rounded-lg border border-slate-200 bg-white hover:border-slate-400 cursor-pointer">
             <Download size={13} /> Excel
+          </button>
+          <button onClick={excelGeral} title="Baixa a lista geral 2027 (nascimento, responsável, parcelas, mensalidades e contrato) em Excel"
+            className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold rounded-lg border border-slate-200 bg-white hover:border-slate-400 cursor-pointer">
+            <Download size={13} /> Lista geral
           </button>
           <button onClick={publicarSituacao} disabled={publicando} title="Atualiza os dados da página pública onde a família consulta pelo CPF"
             className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold rounded-lg border border-brand-green-light text-brand-green-dark bg-white hover:bg-brand-sand cursor-pointer disabled:opacity-60">
